@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zeiterfassung — L-GAV</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #f5f4f0;
+  --surface: #ffffff;
+  --surface2: #f0efe9;
+  --border: #e2e0d8;
+  --border2: #ccc9bc;
+  --text: #1a1916;
+  --muted: #8a8779;
+  --accent: #2c5f2e;
+  --accent-light: #d4edcd;
+  --accent-text: #1a3d1b;
+  --red: #c0392b;
+  --red-light: #fde8e6;
+  --orange: #c47d0e;
+  --orange-light: #fef3e0;
+  --blue: #1a5276;
+  --blue-light: #d6eaf8;
+  --purple: #6c3483;
+  --purple-light: #e8d5f5;
+  --teal: #1a6b5a;
+  --teal-light: #d0f0ea;
+  --sans: 'DM Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+  --radius: 12px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+/* ===== HEADER ===== */
+.header {
+  background: var(--accent);
+  padding: 0 20px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.logo { font-family: var(--mono); font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.9); letter-spacing: 0.05em; }
+.logo strong { color: #fff; }
+.logout-btn { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-family: var(--sans); cursor: pointer; transition: background 0.2s; }
+.logout-btn:hover { background: rgba(255,255,255,0.25); }
+
+/* ===== LOGIN ===== */
+#loginScreen { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 56px); padding: 20px; }
+.login-wrap { width: 100%; max-width: 440px; }
+.login-greeting { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+.login-sub { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+.emp-btn {
+  width: 100%; background: var(--surface); border: 1.5px solid var(--border); color: var(--text);
+  padding: 16px 18px; border-radius: var(--radius); cursor: pointer; font-family: var(--sans);
+  font-size: 15px; font-weight: 500; text-align: left; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 14px; transition: all 0.18s;
+  box-shadow: var(--shadow);
+}
+.emp-btn:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+.emp-avatar {
+  width: 42px; height: 42px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 13px; font-weight: 500; flex-shrink: 0;
+}
+.emp-meta { flex: 1; }
+.emp-meta-name { font-size: 15px; font-weight: 600; }
+.emp-meta-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.emp-arrow { color: var(--muted); font-size: 18px; }
+.admin-link { margin-top: 18px; text-align: center; }
+.admin-link button { background: none; border: none; color: var(--muted); font-size: 13px; font-family: var(--sans); cursor: pointer; text-decoration: underline; }
+.admin-link button:hover { color: var(--text); }
+
+/* ===== APP ===== */
+#appScreen { display: none; }
+
+/* ===== NAV ===== */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--surface); border-top: 1px solid var(--border);
+  display: flex; z-index: 100;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+}
+.nav-item {
+  flex: 1; padding: 10px 4px 14px; display: flex; flex-direction: column;
+  align-items: center; gap: 4px; cursor: pointer; transition: all 0.15s;
+  border: none; background: none; font-family: var(--sans); color: var(--muted);
+}
+.nav-item .nav-icon { font-size: 22px; line-height: 1; }
+.nav-item .nav-label { font-size: 10px; font-weight: 500; letter-spacing: 0.03em; }
+.nav-item.active { color: var(--accent); }
+.nav-item.active .nav-icon { transform: scale(1.1); }
+
+.content { padding: 20px 16px 90px; max-width: 680px; margin: 0 auto; }
+
+/* ===== PAGES ===== */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ===== CARDS ===== */
+.card { background: var(--surface); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+.card-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+
+/* ===== STATS ===== */
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 12px; text-align: center; }
+.stat-num { font-family: var(--mono); font-size: 22px; font-weight: 500; line-height: 1; }
+.stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; }
+.stat-num.pos { color: var(--accent); }
+.stat-num.neg { color: var(--red); }
+.stat-num.warn { color: var(--orange); }
+
+/* ===== DAY TYPE SELECTOR ===== */
+.type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.type-btn {
+  padding: 12px 10px; border-radius: 10px; border: 2px solid transparent;
+  cursor: pointer; font-family: var(--sans); font-size: 13px; font-weight: 500;
+  text-align: left; display: flex; align-items: center; gap: 8px; transition: all 0.15s;
+}
+.type-btn .type-icon { font-size: 20px; flex-shrink: 0; }
+.type-btn.selected { border-color: currentColor; }
+.type-btn.t-arbeit { background: var(--accent-light); color: var(--accent-text); }
+.type-btn.t-arbeit.selected { background: var(--accent); color: #fff; }
+.type-btn.t-halb { background: #e8f5e9; color: #2e7d32; }
+.type-btn.t-halb.selected { background: #4caf50; color: #fff; }
+.type-btn.t-ferien { background: var(--blue-light); color: var(--blue); }
+.type-btn.t-ferien.selected { background: var(--blue); color: #fff; }
+.type-btn.t-halbferien { background: #dbeafe; color: #1e40af; }
+.type-btn.t-halbferien.selected { background: #3b82f6; color: #fff; }
+.type-btn.t-krank { background: var(--red-light); color: var(--red); }
+.type-btn.t-krank.selected { background: var(--red); color: #fff; }
+.type-btn.t-feiertag { background: var(--purple-light); color: var(--purple); }
+.type-btn.t-feiertag.selected { background: var(--purple); color: #fff; }
+.type-btn.t-ue { background: var(--teal-light); color: var(--teal); }
+.type-btn.t-ue.selected { background: var(--teal); color: #fff; }
+.type-btn.t-ruhe { background: var(--orange-light); color: var(--orange); }
+.type-btn.t-ruhe.selected { background: var(--orange); color: #fff; }
+
+/* ===== TIME SECTION ===== */
+.time-section { margin-top: 6px; }
+.checkin-row { display: flex; gap: 10px; margin-bottom: 14px; }
+.checkin-btn {
+  flex: 1; padding: 14px; border-radius: 10px; border: none; cursor: pointer;
+  font-family: var(--sans); font-size: 14px; font-weight: 600; transition: all 0.15s;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.checkin-btn .btn-icon { font-size: 22px; }
+.checkin-btn .btn-sub { font-size: 10px; font-weight: 400; opacity: 0.7; }
+.btn-ci { background: var(--accent-light); color: var(--accent-text); }
+.btn-ci:hover { background: var(--accent); color: #fff; }
+.btn-co { background: var(--red-light); color: var(--red); }
+.btn-co:hover { background: var(--red); color: #fff; }
+.btn-ci.stamped { background: var(--accent); color: #fff; }
+.btn-co.stamped { background: var(--red); color: #fff; }
+
+.time-inputs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.time-field label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.time-field input {
+  width: 100%; background: var(--surface2); border: 1.5px solid var(--border);
+  color: var(--text); padding: 10px 12px; border-radius: 8px;
+  font-family: var(--mono); font-size: 16px; outline: none; transition: border-color 0.15s;
+}
+.time-field input:focus { border-color: var(--accent); background: #fff; }
+
+.live-result {
+  margin-top: 12px; background: var(--surface2); border-radius: 8px;
+  padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+  font-family: var(--mono);
+}
+.live-result .lr-label { font-size: 12px; color: var(--muted); }
+.live-result .lr-val { font-size: 18px; font-weight: 500; color: var(--accent-text); }
+.live-result .lr-diff { font-size: 12px; padding: 3px 8px; border-radius: 5px; font-weight: 600; }
+.lr-diff.pos { background: var(--orange-light); color: var(--orange); }
+.lr-diff.neg { background: var(--blue-light); color: var(--blue); }
+.lr-diff.ok { background: var(--accent-light); color: var(--accent); }
+
+.note-field { margin-top: 10px; }
+.note-field label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.note-field input { width: 100%; background: var(--surface2); border: 1.5px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-family: var(--sans); font-size: 14px; outline: none; }
+.note-field input:focus { border-color: var(--accent); background: #fff; }
+
+/* ===== SAVE BUTTON ===== */
+.save-btn {
+  width: 100%; padding: 16px; background: var(--accent); color: #fff;
+  border: none; border-radius: 10px; font-family: var(--sans); font-size: 16px;
+  font-weight: 600; cursor: pointer; margin-top: 14px; transition: all 0.15s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.save-btn:hover { background: #234e25; transform: translateY(-1px); }
+.save-btn:active { transform: translateY(0); }
+
+/* ===== DATE PICKER ===== */
+.date-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.date-bar input { flex: 1; background: var(--surface); border: 1.5px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: 8px; font-family: var(--mono); font-size: 15px; outline: none; }
+.date-bar input:focus { border-color: var(--accent); }
+.today-chip { background: var(--accent-light); color: var(--accent-text); border: none; padding: 8px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: var(--sans); white-space: nowrap; }
+.today-chip:hover { background: var(--accent); color: #fff; }
+
+/* ===== MONTH TABS ===== */
+.month-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.month-nav button { background: var(--surface); border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 16px; color: var(--text); }
+.month-nav button:hover { border-color: var(--accent); }
+.month-label-big { font-size: 18px; font-weight: 700; flex: 1; text-align: center; }
+
+/* ===== ENTRY LIST ===== */
+.entry-list { }
+.entry-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; background: var(--surface); border-radius: 10px;
+  margin-bottom: 8px; border: 1px solid var(--border); cursor: default;
+  transition: box-shadow 0.15s;
+}
+.entry-item:hover { box-shadow: var(--shadow); }
+.entry-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.entry-info { flex: 1; min-width: 0; }
+.entry-date { font-size: 13px; font-weight: 600; }
+.entry-type-pill { display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 7px; border-radius: 4px; margin-left: 6px; }
+.entry-times { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 2px; }
+.entry-hours { font-family: var(--mono); font-size: 15px; font-weight: 500; flex-shrink: 0; }
+.entry-delete { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px 8px; border-radius: 6px; font-size: 16px; transition: all 0.15s; }
+.entry-delete:hover { background: var(--red-light); color: var(--red); }
+
+/* ===== SALDI ===== */
+.saldo-hero { background: var(--accent); border-radius: var(--radius); padding: 24px; margin-bottom: 14px; color: white; }
+.saldo-hero-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; margin-bottom: 4px; }
+.saldo-hero-val { font-family: var(--mono); font-size: 40px; font-weight: 500; line-height: 1; }
+.saldo-hero-sub { font-size: 12px; opacity: 0.6; margin-top: 6px; }
+
+.progress-item { margin-bottom: 16px; }
+.progress-item .pi-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.progress-item .pi-label { font-size: 13px; font-weight: 500; }
+.progress-item .pi-val { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.progress-track { background: var(--surface2); border-radius: 6px; height: 8px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 6px; transition: width 0.5s; }
+.fill-green { background: var(--accent); }
+.fill-blue { background: var(--blue); }
+.fill-orange { background: var(--orange); }
+.fill-red { background: var(--red); }
+
+/* ===== SIGN ===== */
+.sign-status { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; margin-bottom: 10px; }
+.sign-status.done { background: var(--accent-light); color: var(--accent-text); }
+.sign-status.wait { background: var(--orange-light); color: var(--orange); }
+.sign-status.open { background: var(--surface2); color: var(--muted); }
+
+/* ===== ADMIN ===== */
+.admin-badge { background: rgba(192,57,43,0.1); color: var(--red); border: 1px solid rgba(192,57,43,0.2); border-radius: 8px; padding: 10px 14px; font-size: 13px; font-weight: 500; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.emp-card-admin { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 12px; }
+.emp-card-admin .eca-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+
+/* ===== INLINE INPUT ===== */
+.inline-input { background: var(--surface2); border: 1.5px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; font-family: var(--sans); font-size: 14px; outline: none; width: 100%; }
+.inline-input:focus { border-color: var(--accent); background: #fff; }
+.inline-select { appearance: none; background: var(--surface2); border: 1.5px solid var(--border); color: var(--text); padding: 8px 30px 8px 12px; border-radius: 8px; font-family: var(--sans); font-size: 14px; outline: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238a8779' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+.inline-select:focus { border-color: var(--accent); }
+
+/* ===== TOAST ===== */
+#toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--text); color: #fff; padding: 12px 22px; border-radius: 30px; font-size: 14px; font-weight: 500; opacity: 0; transition: all 0.25s; z-index: 999; white-space: nowrap; }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ===== PIN MODAL ===== */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: flex-end; justify-content: center; z-index: 200; }
+.modal-bg.open { display: flex; }
+.modal-sheet { background: var(--surface); border-radius: 20px 20px 0 0; padding: 24px 24px 36px; width: 100%; max-width: 480px; }
+.modal-handle { width: 40px; height: 4px; background: var(--border2); border-radius: 2px; margin: 0 auto 20px; }
+.modal-sheet h3 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.modal-sheet p { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+.pin-dots { display: flex; gap: 12px; justify-content: center; margin-bottom: 20px; }
+.pin-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--border); transition: background 0.15s; }
+.pin-dot.filled { background: var(--accent); }
+.numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.num-btn { padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); color: var(--text); font-family: var(--mono); font-size: 20px; font-weight: 500; cursor: pointer; text-align: center; transition: all 0.1s; }
+.num-btn:hover { background: var(--accent-light); border-color: var(--accent); }
+.num-btn:active { transform: scale(0.95); }
+.num-btn.del { font-size: 18px; background: var(--red-light); border-color: transparent; color: var(--red); }
+.num-btn.enter { background: var(--accent); border-color: transparent; color: #fff; font-size: 14px; }
+
+/* ===== HELPERS ===== */
+.divider { height: 1px; background: var(--border); margin: 16px 0; }
+.section-label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.flex-row { display: flex; align-items: center; gap: 10px; }
+.flex-row.wrap { flex-wrap: wrap; }
+.mr-auto { margin-right: auto; }
+
+@media (max-width: 360px) {
+  .type-grid { grid-template-columns: 1fr; }
+  .time-inputs { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- PIN MODAL -->
+<div class="modal-bg" id="pinModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <h3>🔐 Admin-Zugang</h3>
+    <p>Bitte PIN eingeben</p>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot" id="pd0"></div>
+      <div class="pin-dot" id="pd1"></div>
+      <div class="pin-dot" id="pd2"></div>
+      <div class="pin-dot" id="pd3"></div>
+    </div>
+    <div class="numpad">
+      <button class="num-btn" onclick="numPress('1')">1</button>
+      <button class="num-btn" onclick="numPress('2')">2</button>
+      <button class="num-btn" onclick="numPress('3')">3</button>
+      <button class="num-btn" onclick="numPress('4')">4</button>
+      <button class="num-btn" onclick="numPress('5')">5</button>
+      <button class="num-btn" onclick="numPress('6')">6</button>
+      <button class="num-btn" onclick="numPress('7')">7</button>
+      <button class="num-btn" onclick="numPress('8')">8</button>
+      <button class="num-btn" onclick="numPress('9')">9</button>
+      <button class="num-btn del" onclick="numPress('del')">⌫</button>
+      <button class="num-btn" onclick="numPress('0')">0</button>
+      <button class="num-btn enter" onclick="numPress('enter')">OK</button>
+    </div>
+    <button onclick="closePinModal()" style="margin-top:16px;width:100%;padding:12px;border:none;background:none;color:var(--muted);font-size:14px;font-family:var(--sans);cursor:pointer">Abbrechen</button>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo"><strong>Zeiterfassung</strong> / L-GAV</div>
+  <div id="headerRight">
+    <button class="logout-btn" onclick="logout()">Abmelden</button>
+  </div>
+</div>
+
+<!-- ============ LOGIN ============ -->
+<div id="loginScreen">
+  <div class="login-wrap">
+    <div class="login-greeting">Guten Tag 👋</div>
+    <div class="login-sub">Wähle deinen Namen um einzustempeln</div>
+    <div id="empButtons"></div>
+    <div class="admin-link"><button onclick="showPinModal()">⚙ Arbeitgeber / Admin</button></div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="appScreen">
+
+  <!-- NAV -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" id="nav-eintrag" onclick="switchTab('eintrag')">
+      <span class="nav-icon">⏱</span>
+      <span class="nav-label">Eintragen</span>
+    </button>
+    <button class="nav-item" id="nav-monat" onclick="switchTab('monat')">
+      <span class="nav-icon">📋</span>
+      <span class="nav-label">Monat</span>
+    </button>
+    <button class="nav-item" id="nav-saldo" onclick="switchTab('saldo')">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">Saldo</span>
+    </button>
+    <button class="nav-item" id="nav-admin" onclick="switchTab('admin')" style="display:none">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">Admin</span>
+    </button>
+  </nav>
+
+  <div class="content">
+
+    <!-- TAB: EINTRAGEN -->
+    <div class="page active" id="page-eintrag">
+      <div class="date-bar">
+        <input type="date" id="entryDate">
+        <button class="today-chip" onclick="setToday()">Heute</button>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Welcher Arbeitstag ist heute?</div>
+        <div class="type-grid" id="typeGrid">
+          <button class="type-btn t-arbeit selected" data-type="arbeit" onclick="selectType(this,'arbeit')">
+            <span class="type-icon">💼</span><span>Arbeitstag</span>
+          </button>
+          <button class="type-btn t-halb" data-type="halb" onclick="selectType(this,'halb')">
+            <span class="type-icon">🌗</span><span>Halber Arbeitstag</span>
+          </button>
+          <button class="type-btn t-ferien" data-type="ferien" onclick="selectType(this,'ferien')">
+            <span class="type-icon">🏖</span><span>Ferien</span>
+          </button>
+          <button class="type-btn t-halbferien" data-type="halbferien" onclick="selectType(this,'halbferien')">
+            <span class="type-icon">⛱</span><span>Halber Ferientag</span>
+          </button>
+          <button class="type-btn t-krank" data-type="krank" onclick="selectType(this,'krank')">
+            <span class="type-icon">🤒</span><span>Krank</span>
+          </button>
+          <button class="type-btn t-feiertag" data-type="feiertag" onclick="selectType(this,'feiertag')">
+            <span class="type-icon">🎉</span><span>Feiertag</span>
+          </button>
+          <button class="type-btn t-ue" data-type="ue" onclick="selectType(this,'ue')">
+            <span class="type-icon">🔄</span><span>ÜZ-Kompensation</span>
+          </button>
+          <button class="type-btn t-ruhe" data-type="ruhe" onclick="selectType(this,'ruhe')">
+            <span class="type-icon">😴</span><span>Ruhetag</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Time card (only for work days) -->
+      <div class="card" id="timeCard">
+        <div class="card-label">Zeiten</div>
+        <div class="checkin-row">
+          <button class="checkin-btn btn-ci" id="ciBtn" onclick="checkIn()">
+            <span class="btn-icon">▶</span>
+            <span id="ciLabel">Einstempeln</span>
+            <span class="btn-sub" id="ciTime">Jetzt einstempeln</span>
+          </button>
+          <button class="checkin-btn btn-co" id="coBtn" onclick="checkOut()">
+            <span class="btn-icon">⏹</span>
+            <span id="coLabel">Ausstempeln</span>
+            <span class="btn-sub" id="coTime">Jetzt ausstempeln</span>
+          </button>
+        </div>
+        <div class="time-inputs">
+          <div class="time-field">
+            <label>Von</label>
+            <input type="time" id="startTime" oninput="updateLiveResult()">
+          </div>
+          <div class="time-field">
+            <label>Bis</label>
+            <input type="time" id="endTime" oninput="updateLiveResult()">
+          </div>
+          <div class="time-field">
+            <label>Pause (Min)</label>
+            <input type="number" id="pauseMin" min="0" max="480" placeholder="30" oninput="updateLiveResult()">
+          </div>
+        </div>
+        <div class="live-result" id="liveResult">
+          <div>
+            <div class="lr-label">Netto-Arbeitszeit</div>
+            <div class="lr-val" id="lrVal">—</div>
+          </div>
+          <div class="lr-diff" id="lrDiff"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="note-field">
+          <label>Bemerkung (optional)</label>
+          <input type="text" id="entryNote" placeholder="z.B. Notfallschicht, Arzttermin...">
+        </div>
+      </div>
+
+      <button class="save-btn" onclick="saveEntry()">✓ &nbsp;Eintrag speichern</button>
+    </div>
+
+    <!-- TAB: MONAT -->
+    <div class="page" id="page-monat">
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)">‹</button>
+        <div class="month-label-big" id="monthLabel">—</div>
+        <button onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="stats-row" id="monthStats"></div>
+      <div class="section-label" id="entryListLabel">Einträge</div>
+      <div id="entryList"></div>
+      <div class="card" id="signSection" style="margin-top:16px"></div>
+    </div>
+
+    <!-- TAB: SALDO -->
+    <div class="page" id="page-saldo">
+      <div id="saldoContent"></div>
+    </div>
+
+    <!-- TAB: ADMIN -->
+    <div class="page" id="page-admin">
+      <div class="admin-badge">⚠️ Admin-Bereich — nur für Arbeitgeber sichtbar</div>
+      <div id="adminContent"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ============================================================
+// CONFIG
+// ============================================================
+const ADMIN_PIN = '1234';
+
+const EMPLOYEES = [
+  { id: 'emp1', name: 'Sonia Räber',                    initials: 'SR', pensum: 60,  color: '#2c5f2e', bg: '#d4edcd' },
+  { id: 'emp2', name: 'Paula Christiana Barao Ramalho', initials: 'PB', pensum: 100, color: '#1a5276', bg: '#d6eaf8' },
+  { id: 'emp3', name: 'Natalia Sieprawska',             initials: 'NS', pensum: 80,  color: '#6c3483', bg: '#e8d5f5' },
+];
+
+const BASE_WEEKLY_H = 42;
+const VACATION_DAYS_100 = 25;
+const HOLIDAY_DAYS = 6;
+
+const MONTHS_DE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const DAYS_DE = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+
+const TYPE_META = {
+  arbeit:     { label: 'Arbeitstag',       color: '#2c5f2e', bg: '#d4edcd', dot: '#2c5f2e', countsWork: true,  countsVac: false, countsHoliday: false },
+  halb:       { label: '½ Arbeitstag',     color: '#2e7d32', bg: '#e8f5e9', dot: '#4caf50', countsWork: true,  countsVac: false, countsHoliday: false },
+  ferien:     { label: 'Ferien',           color: '#1a5276', bg: '#d6eaf8', dot: '#1a5276', countsWork: false, countsVac: 1,     countsHoliday: false },
+  halbferien: { label: '½ Ferientag',      color: '#1e40af', bg: '#dbeafe', dot: '#3b82f6', countsWork: false, countsVac: 0.5,   countsHoliday: false },
+  krank:      { label: 'Krank',            color: '#c0392b', bg: '#fde8e6', dot: '#c0392b', countsWork: false, countsVac: false, countsHoliday: false },
+  feiertag:   { label: 'Feiertag',         color: '#6c3483', bg: '#e8d5f5', dot: '#6c3483', countsWork: false, countsVac: false, countsHoliday: 1 },
+  ue:         { label: 'ÜZ-Kompensation',  color: '#1a6b5a', bg: '#d0f0ea', dot: '#1a6b5a', countsWork: false, countsVac: false, countsHoliday: false },
+  ruhe:       { label: 'Ruhetag',          color: '#c47d0e', bg: '#fef3e0', dot: '#c47d0e', countsWork: false, countsVac: false, countsHoliday: false },
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let currentUser = null;
+let currentMonth = new Date().getMonth();
+let currentYear  = new Date().getFullYear();
+let selectedType = 'arbeit';
+let pinEntry = '';
+
+// ============================================================
+// STORAGE
+// ============================================================
+const S = {
+  get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+function getEntries(eid)       { return S.get('lgav2_entries_' + eid, []); }
+function setEntries(eid, arr)  { S.set('lgav2_entries_' + eid, arr); }
+function getSignoffs(eid)      { return S.get('lgav2_signs_' + eid, {}); }
+function setSignoffs(eid, obj) { S.set('lgav2_signs_' + eid, obj); }
+
+// ============================================================
+// HELPERS
+// ============================================================
+function pad(n) { return String(n).padStart(2,'0'); }
+function todayStr() { const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function nowTime()  { const d = new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function fmtDate(s) { if (!s) return ''; const [y,m,d] = s.split('-'); return d+'.'+m+'.'+y; }
+function fmtH(h) { const neg = h<0; h = Math.abs(h); const hh=Math.floor(h), mm=Math.round((h-hh)*60); return (neg?'−':'')+hh+':'+pad(mm); }
+function fmtHPlus(h) { return (h>=0?'+':'')+fmtH(h); }
+function mKey(y,m) { return y+'-'+pad(m+1); }
+function getDow(s) { return DAYS_DE[new Date(s).getDay()]; }
+function getMonthLabel() { return MONTHS_DE[currentMonth] + ' ' + currentYear; }
+
+function weeklyH(pensum) { return BASE_WEEKLY_H * pensum / 100; }
+function dailyH(pensum)  { return weeklyH(pensum) / 5; }
+function vacationDays(pensum) { return Math.round(VACATION_DAYS_100 * pensum / 100); }
+
+function calcWorked(s, e, p) {
+  if (!s || !e) return 0;
+  const [sh,sm] = s.split(':').map(Number);
+  const [eh,em] = e.split(':').map(Number);
+  let m = (eh*60+em) - (sh*60+sm) - (p||0);
+  if (m < 0) m += 1440;
+  return m / 60;
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ============================================================
+// OVERTIME CALC
+// ============================================================
+function getOvertime(eid) {
+  const emp   = EMPLOYEES.find(e => e.id === eid);
+  const dh    = dailyH(emp.pensum);
+  const entries = getEntries(eid);
+  let ot = 0;
+  entries.forEach(en => {
+    if (en.type === 'arbeit') { ot += (en.worked||0) - dh; }
+    else if (en.type === 'halb') { ot += (en.worked||0) - dh/2; }
+    else if (en.type === 'ue') { ot -= dh; } // compensated
+  });
+  return ot;
+}
+
+function getVacUsed(eid) {
+  return getEntries(eid).reduce((s,e) => s + (TYPE_META[e.type]?.countsVac||0), 0);
+}
+
+function getHolidayUsed(eid) {
+  return getEntries(eid).reduce((s,e) => s + (TYPE_META[e.type]?.countsHoliday||0), 0);
+}
+
+// ============================================================
+// LOGIN
+// ============================================================
+function renderLogin() {
+  document.getElementById('empButtons').innerHTML = EMPLOYEES.map(e => `
+    <button class="emp-btn" onclick="login('${e.id}')">
+      <div class="emp-avatar" style="background:${e.bg};color:${e.color}">${e.initials}</div>
+      <div class="emp-meta">
+        <div class="emp-meta-name">${e.name}</div>
+        <div class="emp-meta-sub">${e.pensum}% Pensum · ${weeklyH(e.pensum)}h / Woche</div>
+      </div>
+      <span class="emp-arrow">›</span>
+    </button>
+  `).join('');
+}
+
+function login(eid) {
+  if (eid === 'admin') {
+    currentUser = { id:'admin', name:'Arbeitgeber', isAdmin:true, pensum:100 };
+  } else {
+    currentUser = { ...EMPLOYEES.find(e => e.id === eid), isAdmin: false };
+  }
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('appScreen').style.display = 'block';
+  if (currentUser.isAdmin) {
+    document.getElementById('nav-admin').style.display = '';
+  }
+  setToday();
+  renderMonth();
+  renderSaldo();
+  renderAdmin();
+  switchTab('eintrag');
+}
+
+function logout() {
+  currentUser = null;
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('appScreen').style.display = 'none';
+  document.getElementById('nav-admin').style.display = 'none';
+}
+
+// ============================================================
+// PIN
+// ============================================================
+function showPinModal() { pinEntry=''; updatePinDots(); document.getElementById('pinModal').classList.add('open'); }
+function closePinModal() { document.getElementById('pinModal').classList.remove('open'); }
+function updatePinDots() { for(let i=0;i<4;i++) document.getElementById('pd'+i).classList.toggle('filled', i < pinEntry.length); }
+function numPress(v) {
+  if (v==='del') { pinEntry=pinEntry.slice(0,-1); updatePinDots(); return; }
+  if (v==='enter') {
+    if (pinEntry === ADMIN_PIN) { closePinModal(); login('admin'); }
+    else { pinEntry=''; updatePinDots(); toast('Falscher PIN ✗'); }
+    return;
+  }
+  if (pinEntry.length < 4) { pinEntry+=v; updatePinDots(); if(pinEntry.length===4) setTimeout(()=>numPress('enter'),200); }
+}
+
+// ============================================================
+// TAB NAV
+// ============================================================
+function switchTab(id) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const navEl = document.getElementById('nav-'+id);
+  const pageEl = document.getElementById('page-'+id);
+  if (navEl) navEl.classList.add('active');
+  if (pageEl) pageEl.classList.add('active');
+  if (id==='monat') renderMonth();
+  if (id==='saldo') renderSaldo();
+  if (id==='admin') renderAdmin();
+}
+
+// ============================================================
+// ENTRY FORM
+// ============================================================
+function setToday() {
+  document.getElementById('entryDate').value = todayStr();
+}
+
+function selectType(el, type) {
+  selectedType = type;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  const showTime = (type === 'arbeit' || type === 'halb');
+  document.getElementById('timeCard').style.display = showTime ? '' : 'none';
+  updateLiveResult();
+}
+
+function checkIn() {
+  document.getElementById('startTime').value = nowTime();
+  document.getElementById('ciBtn').classList.add('stamped');
+  document.getElementById('ciTime').textContent = nowTime() + ' Uhr';
+  updateLiveResult();
+  toast('Eingestempelt um ' + nowTime());
+}
+
+function checkOut() {
+  document.getElementById('endTime').value = nowTime();
+  document.getElementById('coBtn').classList.add('stamped');
+  document.getElementById('coTime').textContent = nowTime() + ' Uhr';
+  updateLiveResult();
+  toast('Ausgestempelt um ' + nowTime());
+}
+
+function updateLiveResult() {
+  const s = document.getElementById('startTime').value;
+  const e = document.getElementById('endTime').value;
+  const p = parseInt(document.getElementById('pauseMin').value)||0;
+  const worked = calcWorked(s,e,p);
+  if (!s||!e) { document.getElementById('lrVal').textContent='—'; document.getElementById('lrDiff').textContent=''; return; }
+  const dh = currentUser ? dailyH(currentUser.pensum) : 8.4;
+  const tgt = selectedType==='halb' ? dh/2 : dh;
+  const diff = worked - tgt;
+  document.getElementById('lrVal').textContent = fmtH(worked) + ' h';
+  const diffEl = document.getElementById('lrDiff');
+  diffEl.textContent = fmtHPlus(diff) + ' h';
+  diffEl.className = 'lr-diff ' + (diff>0.25?'pos':diff<-0.25?'neg':'ok');
+}
+
+function saveEntry() {
+  const date  = document.getElementById('entryDate').value;
+  const type  = selectedType;
+  const start = document.getElementById('startTime').value;
+  const end   = document.getElementById('endTime').value;
+  const pause = parseInt(document.getElementById('pauseMin').value)||0;
+  const note  = document.getElementById('entryNote').value;
+
+  if (!date) return toast('Bitte Datum wählen');
+  const needsTime = (type==='arbeit'||type==='halb');
+  if (needsTime && (!start||!end)) return toast('Bitte Start- und Endzeit eingeben');
+
+  const eid = currentUser.isAdmin ? null : currentUser.id;
+  if (!eid) return toast('Kein Mitarbeiter ausgewählt');
+
+  const entries = getEntries(eid).filter(e => e.date !== date);
+  const worked = needsTime ? calcWorked(start,end,pause) : 0;
+  entries.push({ date, type, start: needsTime?start:'', end: needsTime?end:'', pause: needsTime?pause:0, note, worked });
+  entries.sort((a,b) => a.date.localeCompare(b.date));
+  setEntries(eid, entries);
+
+  const m = TYPE_META[type];
+  toast('✓ ' + m.label + (worked ? ' — ' + fmtH(worked) + ' h' : '') + ' gespeichert');
+  
+  // Reset times
+  document.getElementById('startTime').value = '';
+  document.getElementById('endTime').value = '';
+  document.getElementById('pauseMin').value = '';
+  document.getElementById('entryNote').value = '';
+  document.getElementById('ciBtn').classList.remove('stamped');
+  document.getElementById('coBtn').classList.remove('stamped');
+  document.getElementById('ciTime').textContent = 'Jetzt einstempeln';
+  document.getElementById('coTime').textContent = 'Jetzt ausstempeln';
+  document.getElementById('lrVal').textContent = '—';
+  document.getElementById('lrDiff').textContent = '';
+  setToday();
+}
+
+// ============================================================
+// MONTH VIEW
+// ============================================================
+function renderMonth() {
+  const label = document.getElementById('monthLabel');
+  label.textContent = getMonthLabel();
+
+  const isAdmin = currentUser?.isAdmin;
+  const eid = isAdmin ? null : currentUser?.id;
+  if (!eid) { renderMonthAdmin(); return; }
+
+  const key  = mKey(currentYear, currentMonth);
+  const entries = getEntries(eid).filter(e => e.date.startsWith(key));
+  const emp = EMPLOYEES.find(e => e.id === eid);
+  const dh  = dailyH(emp.pensum);
+
+  const worked  = entries.filter(e=>e.type==='arbeit'||e.type==='halb').reduce((s,e)=>s+(e.worked||0),0);
+  const workDays= entries.filter(e=>e.type==='arbeit'||e.type==='halb').length;
+  const ot      = entries.reduce((s,e)=>{
+    if(e.type==='arbeit') return s+(e.worked||0)-dh;
+    if(e.type==='halb')   return s+(e.worked||0)-dh/2;
+    if(e.type==='ue')     return s-dh;
+    return s;
+  }, 0);
+  const vacDays = entries.reduce((s,e)=>s+(TYPE_META[e.type]?.countsVac||0), 0);
+
+  document.getElementById('monthStats').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-num pos">${fmtH(worked)}</div>
+      <div class="stat-lbl">Gearbeitet</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num ${ot>0.25?'warn':ot<-0.25?'neg':'pos'}">${fmtHPlus(ot)}</div>
+      <div class="stat-lbl">Überstunden</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">${vacDays}</div>
+      <div class="stat-lbl">Ferientage</div>
+    </div>
+  `;
+
+  // Entry list
+  const listEl = document.getElementById('entryList');
+  if (!entries.length) {
+    listEl.innerHTML = `<div style="text-align:center;padding:32px;color:var(--muted);font-size:14px">Noch keine Einträge für ${getMonthLabel()}</div>`;
+  } else {
+    const signs = getSignoffs(eid);
+    const signed = signs[key]?.empSigned;
+    listEl.innerHTML = entries.map(e => {
+      const m = TYPE_META[e.type] || TYPE_META.arbeit;
+      const timeStr = e.start ? `${e.start} – ${e.end}${e.pause?' (Pause '+e.pause+' Min)':''}` : '';
+      return `
+        <div class="entry-item">
+          <div class="entry-dot" style="background:${m.dot}"></div>
+          <div class="entry-info">
+            <div class="entry-date">${getDow(e.date)}, ${fmtDate(e.date)}
+              <span class="entry-type-pill" style="background:${m.bg};color:${m.color}">${m.label}</span>
+            </div>
+            <div class="entry-times">${timeStr}${e.note?` · ${e.note}`:''}</div>
+          </div>
+          ${e.worked?`<div class="entry-hours" style="color:${m.color}">${fmtH(e.worked)}h</div>`:''}
+          ${!signed?`<button class="entry-delete" onclick="deleteEntry('${eid}','${e.date}')">✕</button>`:''}
+        </div>`;
+    }).join('');
+  }
+
+  // Sign section
+  renderSignSection(eid, key);
+}
+
+function renderSignSection(eid, key) {
+  const signs = getSignoffs(eid);
+  const s = signs[key] || {};
+  const emp = EMPLOYEES.find(e=>e.id===eid);
+  const signEl = document.getElementById('signSection');
+
+  if (s.empSigned && s.employerSigned) {
+    signEl.innerHTML = `
+      <div class="card-label">✍️ Monatsabschluss</div>
+      <div class="sign-status done">✅ Vollständig unterzeichnet</div>
+      <div style="font-size:12px;color:var(--muted)">Mitarbeiter: ${s.empDate} &nbsp;·&nbsp; Arbeitgeber: ${s.employerDate}</div>`;
+  } else if (s.empSigned) {
+    signEl.innerHTML = `
+      <div class="card-label">✍️ Monatsabschluss</div>
+      <div class="sign-status wait">⏳ Wartet auf Unterzeichnung durch Arbeitgeber</div>
+      <div style="font-size:12px;color:var(--muted)">Mitarbeiter unterzeichnet: ${s.empDate}</div>`;
+  } else {
+    signEl.innerHTML = `
+      <div class="card-label">✍️ Monatsabschluss (L-GAV Art. 21)</div>
+      <div class="sign-status open">○ Noch nicht unterzeichnet</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Bestätige dass alle Einträge für ${getMonthLabel()} korrekt und vollständig sind.</p>
+      <button class="save-btn" style="background:var(--blue);margin-top:0" onclick="signEmp('${eid}','${key}')">✍️ &nbsp;Monat unterzeichnen</button>`;
+  }
+}
+
+function deleteEntry(eid, date) {
+  if (!confirm('Eintrag vom ' + fmtDate(date) + ' löschen?')) return;
+  setEntries(eid, getEntries(eid).filter(e=>e.date!==date));
+  renderMonth();
+  toast('Gelöscht');
+}
+
+function signEmp(eid, key) {
+  const signs = getSignoffs(eid);
+  const now = new Date();
+  signs[key] = { ...signs[key], empSigned: true, empDate: fmtDate(now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())) };
+  setSignoffs(eid, signs);
+  toast('✓ Monat unterzeichnet');
+  renderSignSection(eid, key);
+}
+
+function changeMonth(dir) {
+  currentMonth += dir;
+  if (currentMonth>11){currentMonth=0;currentYear++;}
+  if (currentMonth<0){currentMonth=11;currentYear--;}
+  renderMonth();
+}
+
+// Admin month view
+function renderMonthAdmin() {
+  document.getElementById('monthStats').innerHTML = '';
+  document.getElementById('entryList').innerHTML = '';
+  const key = mKey(currentYear, currentMonth);
+  let html = '';
+  EMPLOYEES.forEach(emp => {
+    const entries = getEntries(emp.id).filter(e=>e.date.startsWith(key));
+    const signs = getSignoffs(emp.id);
+    const s = signs[key]||{};
+    const totalH = entries.reduce((a,e)=>a+(e.worked||0),0);
+    const status = s.employerSigned ? '✅ Vollständig' : s.empSigned ? '⏳ Warte auf dich' : '○ Offen';
+    const statusClass = s.employerSigned ? 'done' : s.empSigned ? 'wait' : 'open';
+    html += `
+      <div class="emp-card-admin">
+        <div class="eca-header">
+          <div class="emp-avatar" style="background:${emp.bg};color:${emp.color}">${emp.initials}</div>
+          <div class="mr-auto">
+            <div style="font-weight:600">${emp.name}</div>
+            <div style="font-size:12px;color:var(--muted)">${emp.pensum}% · ${entries.length} Einträge · ${fmtH(totalH)} h</div>
+          </div>
+        </div>
+        <div class="sign-status ${statusClass}">${status}</div>
+        ${s.empSigned && !s.employerSigned ? `<button class="save-btn" style="margin-top:10px;background:var(--blue)" onclick="adminSign('${emp.id}','${key}')">✍️ Als Arbeitgeber unterzeichnen</button>` : ''}
+      </div>`;
+  });
+  document.getElementById('signSection').innerHTML = html || '<div style="color:var(--muted);font-size:13px;padding:12px">Keine Mitarbeiter</div>';
+}
+
+function adminSign(eid, key) {
+  const signs = getSignoffs(eid);
+  const now = new Date();
+  signs[key] = { ...signs[key], employerSigned: true, employerDate: fmtDate(now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())) };
+  setSignoffs(eid, signs);
+  toast('✓ Monat durch Arbeitgeber unterzeichnet');
+  renderMonthAdmin();
+}
+
+// ============================================================
+// SALDO
+// ============================================================
+function renderSaldo() {
+  const isAdmin = currentUser?.isAdmin;
+  if (isAdmin) { renderSaldoAdmin(); return; }
+  const eid = currentUser.id;
+  const emp = EMPLOYEES.find(e=>e.id===eid);
+  const ot  = getOvertime(eid);
+  const vUsed = getVacUsed(eid);
+  const hUsed = getHolidayUsed(eid);
+  const vTotal = vacationDays(emp.pensum);
+  const vRest  = vTotal - vUsed;
+  const hRest  = HOLIDAY_DAYS - hUsed;
+
+  document.getElementById('saldoContent').innerHTML = `
+    <div class="saldo-hero" style="background:${ot>=0?'var(--accent)':'var(--red)'}">
+      <div class="saldo-hero-label">Überstunden-Saldo</div>
+      <div class="saldo-hero-val">${fmtHPlus(ot)} h</div>
+      <div class="saldo-hero-sub">${ot>=0?'Können durch Freizeit kompensiert werden':'Fehlstunden — bitte mit Arbeitgeber klären'}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Abwesenheitsguthaben</div>
+      <div class="progress-item">
+        <div class="pi-row"><span class="pi-label">🏖 Ferientage</span><span class="pi-val">${vRest} von ${vTotal} Tagen</span></div>
+        <div class="progress-track"><div class="progress-fill fill-blue" style="width:${Math.max(0,(vRest/vTotal)*100)}%"></div></div>
+      </div>
+      <div class="progress-item">
+        <div class="pi-row"><span class="pi-label">🎉 Feiertage</span><span class="pi-val">${hRest} von ${HOLIDAY_DAYS} Tagen</span></div>
+        <div class="progress-track"><div class="progress-fill fill-green" style="width:${Math.max(0,(hRest/HOLIDAY_DAYS)*100)}%"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Mein Pensum</div>
+      <div style="font-size:14px;line-height:2;color:var(--muted)">
+        <div>📋 Pensum: <strong style="color:var(--text)">${emp.pensum}%</strong></div>
+        <div>⏱ Soll-Wochenstunden: <strong style="color:var(--text)">${weeklyH(emp.pensum)} h</strong></div>
+        <div>📅 Soll-Tagessoll (Mo–Fr): <strong style="color:var(--text)">${fmtH(dailyH(emp.pensum))} h</strong></div>
+        <div>🏖 Ferienanspruch: <strong style="color:var(--text)">${vTotal} Tage / Jahr</strong></div>
+        <div>🎉 Feiertage: <strong style="color:var(--text)">${HOLIDAY_DAYS} Tage / Jahr</strong></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">📥 Daten exportieren</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px">CSV-Export für Archivierung (L-GAV: 10 Jahre)</p>
+      <button onclick="exportCSV('${eid}')" style="padding:12px 20px;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;font-family:var(--sans);font-size:14px;font-weight:500;cursor:pointer;color:var(--text)">📄 CSV exportieren</button>
+    </div>
+  `;
+}
+
+function renderSaldoAdmin() {
+  let html = EMPLOYEES.map(emp => {
+    const ot = getOvertime(emp.id);
+    const vUsed = getVacUsed(emp.id);
+    const vTotal = vacationDays(emp.pensum);
+    return `
+      <div class="emp-card-admin">
+        <div class="eca-header">
+          <div class="emp-avatar" style="background:${emp.bg};color:${emp.color}">${emp.initials}</div>
+          <div>
+            <div style="font-weight:600">${emp.name}</div>
+            <div style="font-size:12px;color:var(--muted)">${emp.pensum}% Pensum</div>
+          </div>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-num ${ot>0.5?'warn':ot<-0.5?'neg':'pos'}">${fmtHPlus(ot)}</div><div class="stat-lbl">Überstunden</div></div>
+          <div class="stat-card"><div class="stat-num">${vTotal-vUsed}</div><div class="stat-lbl">Ferien Rest</div></div>
+          <div class="stat-card"><div class="stat-num">${weeklyH(emp.pensum)}h</div><div class="stat-lbl">Soll/Woche</div></div>
+        </div>
+      </div>`;
+  }).join('');
+  document.getElementById('saldoContent').innerHTML = html;
+}
+
+// ============================================================
+// ADMIN
+// ============================================================
+function renderAdmin() {
+  if (!currentUser?.isAdmin) return;
+  document.getElementById('adminContent').innerHTML = `
+    <div class="card">
+      <div class="card-label">👥 Mitarbeitende</div>
+      ${EMPLOYEES.map(emp=>`
+        <div class="emp-card-admin" style="margin-bottom:10px">
+          <div class="eca-header">
+            <div class="emp-avatar" style="background:${emp.bg};color:${emp.color}">${emp.initials}</div>
+            <div>
+              <div style="font-weight:600">${emp.name}</div>
+              <div style="font-size:12px;color:var(--muted)">${emp.pensum}% · ${weeklyH(emp.pensum)}h/Woche · ${vacationDays(emp.pensum)} Ferientage</div>
+            </div>
+          </div>
+          <button onclick="exportCSV('${emp.id}')" style="width:100%;padding:10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-family:var(--sans);font-size:13px;cursor:pointer;color:var(--text)">📄 CSV exportieren</button>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-label">🔐 Admin PIN</div>
+      <p style="font-size:13px;color:var(--muted)">Aktueller PIN: <code style="font-family:var(--mono);color:var(--accent)">${ADMIN_PIN}</code></p>
+      <p style="font-size:12px;color:var(--muted);margin-top:8px">Um den PIN zu ändern: HTML-Datei öffnen, Variable <code style="font-family:var(--mono)">ADMIN_PIN</code> anpassen.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-label">📋 L-GAV Pflichten</div>
+      <div style="font-size:13px;color:var(--muted);line-height:2.2">
+        <div>✓ Minutengenaue Erfassung (Art. 21)</div>
+        <div>✓ Monatliche Unterzeichnung Mitarbeiter + Arbeitgeber</div>
+        <div>✓ Überstundensaldo fortlaufend führen</div>
+        <div>✓ Max. 42h/Woche (Jahresbetrieb)</div>
+        <div>✓ 5 Wochen Ferien (pensumsanteilig)</div>
+        <div>✓ 6 bezahlte Feiertage / Jahr</div>
+        <div>✓ Aufbewahrung 10 Jahre → CSV-Export verwenden</div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================
+// CSV EXPORT
+// ============================================================
+function exportCSV(eid) {
+  const emp = EMPLOYEES.find(e=>e.id===eid);
+  const entries = getEntries(eid);
+  const signs = getSignoffs(eid);
+  let csv = '\uFEFF'; // BOM for Excel
+  csv += 'Mitarbeiter;Datum;Wochentag;Typ;Von;Bis;Pause (Min);Gearbeitet (h);Bemerkung;MA unterzeichnet;AG unterzeichnet\n';
+  entries.forEach(e => {
+    const key = e.date.substring(0,7).replace('-','-'); // already in YYYY-MM
+    const mk2 = e.date.substring(0,4)+'-'+e.date.substring(5,7);
+    const s = signs[mk2]||{};
+    csv += [emp.name, fmtDate(e.date), getDow(e.date), TYPE_META[e.type]?.label||e.type, e.start||'', e.end||'', e.pause||0, (e.worked||0).toFixed(2), e.note||'', s.empSigned?s.empDate:'Nein', s.employerSigned?s.employerDate:'Nein'].join(';')+'\n';
+  });
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=`Zeiterfassung_${emp.name.replace(/\s/g,'_')}_${new Date().getFullYear()}.csv`; a.click();
+  toast('CSV exportiert');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderLogin();
+</script>
+</body>
+</html>
